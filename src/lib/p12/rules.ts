@@ -51,6 +51,11 @@ export function checkP12(input: P12Input): P12Result {
 
   // 3. INVALID_DURATION — must be a whole number 1..120
   if (!isValidDuration(input.durationMinutes)) {
+    // Issue #1: a whole number above the maximum gets a specific message.
+    // Same reason code and decision as before; only the text changes.
+    if (Number.isInteger(input.durationMinutes) && input.durationMinutes > MAX_DURATION_MINUTES) {
+      return fail('INVALID_DURATION', tooLongMessage(input.durationMinutes));
+    }
     return fail(
       'INVALID_DURATION',
       `Duration must be a whole number between ${MIN_DURATION_MINUTES} and ${MAX_DURATION_MINUTES} minutes.`,
@@ -76,6 +81,15 @@ export function checkP12(input: P12Input): P12Result {
 
   // 6. OK
   return { available: true, reasonCode: 'OK', message: 'The room is available for the requested interval.' };
+}
+
+/** Feedback for a whole-number duration above MAX_DURATION_MINUTES (Issue #1). */
+export function tooLongMessage(durationMinutes: number): string {
+  return (
+    `Duration is too long: ${durationMinutes} minutes requested, ` +
+    `the maximum is ${MAX_DURATION_MINUTES} minutes (2 hours). ` +
+    `Choose ${MAX_DURATION_MINUTES} minutes or less.`
+  );
 }
 
 function fail(reasonCode: ReasonCode, message: string): P12Result {
